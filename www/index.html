@@ -1,421 +1,1522 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IctioVE - Tamagotchi &amp; Gacha de Especies</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #06141b;
-      color: #f0f9ff;
-      margin: 0;
-      min-height: 100vh;
-    }
-    h1, h2, h3, .font-display {
-      font-family: 'Fredoka', sans-serif;
-    }
-    @keyframes flotar {
-      0%, 100% { transform: translateY(0px) scaleX(var(--flip, 1)); }
-      50% { transform: translateY(-7px) scaleX(var(--flip, 1)); }
-    }
-    .anim-nadar {
-      animation: flotar 2.6s ease-in-out infinite;
-    }
-    .acuario-bg {
-      background: radial-gradient(circle at 50% 15%, #0e4a63 0%, #072838 60%, #04151f 100%);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IctioVE - Tamagotchi & Gacha de Especies</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #06141b;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100dvh;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Contenedor estilo pantalla móvil vertical */
+        #mobile-frame {
+            width: 100%;
+            max-width: 440px;
+            height: 100dvh;
+            max-height: 900px;
+            background: linear-gradient(180deg, #0a2536 0%, #061824 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+        @media (min-width: 500px) {
+            #mobile-frame {
+                height: 94dvh;
+                border-radius: 34px;
+                border: 4px solid #16384d;
+            }
+        }
+        #aquarium-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+        .glass-panel {
+            background: rgba(10, 31, 46, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(125, 211, 252, 0.18);
+        }
+        .btn-care {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s;
+        }
+        .btn-care:active {
+            transform: scale(0.92);
+        }
+        /* Animaciones suaves para modales */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.88) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.4); }
+            50% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.85); }
+        }
+        .glow-ticket {
+            animation: pulseGlow 2s infinite;
+        }
+        /* Scrollbar oculta en modales */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
 </head>
-<body class="p-3 sm:p-5">
-  <div class="max-w-4xl mx-auto space-y-4">
-    <!-- Encabezado -->
-    <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-cyan-800/50 rounded-2xl p-4 shadow-lg">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-cyan-300 tracking-tight">IctioVE</h1>
-        <p class="text-xs sm:text-sm text-cyan-100/75">Tamagotchi &amp; Selección de Especies (6 Fijas)</p>
-      </div>
-      <div class="flex items-center gap-3">
-        <div class="bg-amber-500/15 border border-amber-400/40 text-amber-300 px-3 py-1.5 rounded-xl text-sm font-semibold">
-          Perlas: <span id="hud-perlas">100</span>
+<body>
+
+<div id="mobile-frame">
+    <!-- HUD SUPERIOR -->
+    <header class="z-20 p-3 pt-4 flex flex-col gap-2 glass-panel rounded-b-2xl shadow-lg">
+        <div class="flex items-center justify-between">
+            <!-- Nombre y Etapa -->
+            <div class="flex items-center gap-2">
+                <div id="rarity-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    Común
+                </div>
+                <div>
+                    <h1 id="hud-fish-name" class="font-display text-white font-bold text-base leading-tight">Huevo Misterioso</h1>
+                    <p id="hud-stage-label" class="text-[11px] text-sky-300 font-medium">Etapa: Huevo (Toca para incubar)</p>
+                </div>
+            </div>
+
+            <!-- Tickets Gacha y Botón Simular Tiempo -->
+            <div class="flex items-center gap-1.5">
+                <button id="btn-fast-forward" title="Simular paso del tiempo" class="px-2 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/50 text-sky-200 text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+                    <span>⏩</span>
+                    <span class="hidden sm:inline">+Tiempo</span>
+                </button>
+                <button id="btn-open-gacha" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-display font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition glow-ticket">
+                    <span>🎟️</span>
+                    <span id="hud-tickets">2</span>
+                </button>
+            </div>
         </div>
-        <button id="btn-sortear" type="button" class="bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm transition cursor-pointer">
-          Sortear / Capturar (20)
-        </button>
-      </div>
+
+        <!-- BARRAS VITALES: VIDA Y EMOCIÓN -->
+        <div class="grid grid-cols-2 gap-2.5 mt-0.5">
+            <!-- Barra de Vida -->
+            <div class="bg-slate-950/60 p-1.5 rounded-xl border border-white/5">
+                <div class="flex justify-between items-center text-[11px] mb-1 px-0.5">
+                    <span class="text-rose-300 font-semibold flex items-center gap-1">❤️ Vida</span>
+                    <span id="val-health" class="text-white font-bold">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="bar-health" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-300 rounded-full" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Barra de Emoción -->
+            <div class="bg-slate-950/60 p-1.5 rounded-xl border border-white/5">
+                <div class="flex justify-between items-center text-[11px] mb-1 px-0.5">
+                    <span class="text-amber-300 font-semibold flex items-center gap-1">✨ Emoción</span>
+                    <span id="val-mood" class="text-white font-bold">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="bar-mood" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300 rounded-full" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Indicadores secundarios: Limpieza del agua y Crecimiento -->
+        <div class="flex items-center justify-between text-[11px] text-sky-200/80 px-1 pt-0.5">
+            <div class="flex items-center gap-1.5">
+                <span>💧 Agua:</span>
+                <span id="val-water" class="font-bold text-cyan-300">100%</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span>📏 Crecimiento:</span>
+                <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="bar-growth" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%;"></div>
+                </div>
+                <span id="val-growth" class="font-bold text-sky-300">0%</span>
+            </div>
+        </div>
     </header>
 
-    <!-- Selector directo de las 6 especies -->
-    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4">
-      <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-cyan-300">Catálogo de Especies Disponibles</h2>
-        <span class="text-xs text-slate-400">Solo estas 6 especies</span>
-      </div>
-      <div id="selector-especies" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2"></div>
-    </section>
+    <!-- ÁREA CENTRAL: ACUARIO INTERACTIVO -->
+    <main class="relative flex-1 w-full overflow-hidden">
+        <canvas id="aquarium-canvas"></canvas>
 
-    <!-- Área principal: Acuario + Ficha Bibliográfica -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <!-- Acuario y cuidado -->
-      <section class="lg:col-span-7 bg-slate-900/90 border border-cyan-900/60 rounded-2xl p-4 flex flex-col justify-between space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <span id="badge-tipo" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-500/30">
-              Especie
-            </span>
-            <h2 id="nombre-especie" class="text-2xl font-bold text-white mt-1">Coporo</h2>
-            <p id="nombre-cientifico" class="text-xs italic text-cyan-300/80">Prochilodus mariae</p>
-          </div>
-          <div class="text-right">
-            <div class="text-xs text-slate-400">Nivel</div>
-            <div id="hud-nivel" class="text-xl font-bold text-emerald-400">Nv. 1</div>
-          </div>
+        <!-- Banner flotante de instrucciones / estado -->
+        <div id="floating-toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full glass-panel text-white text-xs font-semibold shadow-lg opacity-0 transition-opacity duration-300 whitespace-nowrap z-10">
+            ¡Toca el huevo para ayudarlo a nacer!
         </div>
 
-        <!-- Tanque -->
-        <div class="acuario-bg relative h-52 sm:h-60 rounded-2xl border border-cyan-700/40 flex flex-col items-center justify-center overflow-hidden">
-          <div id="contenedor-svg-tanque" class="anim-nadar" style="--flip: 1;"></div>
-          <div id="mensaje-estado" class="mt-3 text-xs font-medium px-3 py-1 rounded-full bg-slate-950/65 text-cyan-100 border border-cyan-700/40">
-            Nadando tranquilo en el acuario
-          </div>
+        <!-- Overlay de Modo Juego -->
+        <div id="play-mode-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl bg-amber-500/90 text-slate-950 font-display font-bold text-xs shadow-xl z-10 flex items-center gap-2">
+            <span>🫧 ¡Toca las burbujas brillantes!</span>
+            <button id="btn-stop-play" class="ml-1 px-2 py-0.5 bg-slate-900 text-white rounded-lg text-[10px]">Salir</button>
         </div>
 
-        <!-- Barras de estado -->
-        <div class="grid grid-cols-3 gap-3 text-xs">
-          <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-            <div class="flex justify-between mb-1">
-              <span class="text-slate-300">Hambre</span>
-              <span id="val-hambre" class="font-bold text-amber-300">80%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div id="bar-hambre" class="h-full bg-amber-400 transition-all" style="width: 80%"></div>
-            </div>
-          </div>
-          <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-            <div class="flex justify-between mb-1">
-              <span class="text-slate-300">Felicidad</span>
-              <span id="val-felicidad" class="font-bold text-cyan-300">80%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div id="bar-felicidad" class="h-full bg-cyan-400 transition-all" style="width: 80%"></div>
-            </div>
-          </div>
-          <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-            <div class="flex justify-between mb-1">
-              <span class="text-slate-300">Salud / Agua</span>
-              <span id="val-salud" class="font-bold text-emerald-300">90%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div id="bar-salud" class="h-full bg-emerald-400 transition-all" style="width: 90%"></div>
-            </div>
-          </div>
+        <!-- Botón flotante Ictioteca (Libro) -->
+        <button id="btn-open-book" class="absolute bottom-3 right-3 z-10 w-12 h-12 rounded-2xl glass-panel flex flex-col items-center justify-center text-white shadow-lg active:scale-90 transition border border-sky-300/30">
+            <span class="text-lg leading-none">📖</span>
+            <span class="text-[9px] font-bold text-sky-200 mt-0.5">Libro</span>
+        </button>
+
+        <!-- Botón flotante Ficha de la Especie Actual -->
+        <button id="btn-current-bio" class="hidden absolute bottom-3 left-3 z-10 px-3 py-2 rounded-2xl glass-panel flex items-center gap-1.5 text-white shadow-lg active:scale-90 transition border border-sky-300/30">
+            <span class="text-sm">🔍</span>
+            <span class="text-[11px] font-semibold text-sky-100">Ficha</span>
+        </button>
+    </main>
+
+    <!-- CONTROLES INFERIORES DE CUIDADO -->
+    <footer class="z-20 p-3 pb-4 glass-panel rounded-t-2xl">
+        <div class="grid grid-cols-4 gap-2">
+            <button id="act-feed" class="btn-care flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl bg-gradient-to-b from-emerald-500/25 to-emerald-600/10 border border-emerald-400/30 text-white">
+                <span class="text-xl mb-0.5">🍤</span>
+                <span class="text-[11px] font-semibold text-emerald-200">Alimentar</span>
+            </button>
+
+            <button id="act-clean" class="btn-care flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl bg-gradient-to-b from-cyan-500/25 to-cyan-600/10 border border-cyan-400/30 text-white">
+                <span class="text-xl mb-0.5">🧼</span>
+                <span class="text-[11px] font-semibold text-cyan-200">Agua</span>
+            </button>
+
+            <button id="act-measure" class="btn-care flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl bg-gradient-to-b from-indigo-500/25 to-indigo-600/10 border border-indigo-400/30 text-white">
+                <span class="text-xl mb-0.5">📏</span>
+                <span class="text-[11px] font-semibold text-indigo-200">Medir</span>
+            </button>
+
+            <button id="act-play" class="btn-care flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl bg-gradient-to-b from-amber-500/25 to-amber-600/10 border border-amber-400/30 text-white">
+                <span class="text-xl mb-0.5">🫧</span>
+                <span class="text-[11px] font-semibold text-amber-200">Jugar</span>
+            </button>
         </div>
+    </footer>
 
-        <!-- Acciones Tamagotchi -->
-        <div class="grid grid-cols-3 gap-2.5">
-          <button id="btn-alimentar" type="button" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer">
-            Alimentar
-          </button>
-          <button id="btn-jugar" type="button" class="bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer">
-            Jugar (+10)
-          </button>
-          <button id="btn-limpiar" type="button" class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer">
-            Limpiar
-          </button>
-        </div>
-      </section>
-
-      <!-- Imagen pequeña y Bibliografía de la especie -->
-      <aside class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-4">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-            <h3 class="text-lg font-bold text-cyan-300">Ficha y Bibliografía</h3>
-            <span id="ficha-codigo" class="text-xs text-slate-400 font-mono">#01</span>
-          </div>
-
-          <div class="flex items-center gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-            <div id="ficha-imagen" class="w-20 h-14 shrink-0 flex items-center justify-center bg-cyan-950/60 rounded-lg border border-cyan-800/40"></div>
-            <div>
-              <div id="ficha-titulo" class="font-bold text-white text-base">Coporo</div>
-              <div id="ficha-subtitulo" class="text-xs text-cyan-300/80 italic">Prochilodus mariae</div>
-              <div id="ficha-habitat-tag" class="text-[11px] text-slate-400 mt-0.5">Pez de agua dulce</div>
+    <!-- ========================================== -->
+    <!-- MODAL 1: DESCUBRIMIENTO / BIBLIOGRAFÍA     -->
+    <!-- ========================================== -->
+    <div id="modal-bio" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="animate-pop w-full max-w-sm glass-panel rounded-3xl p-5 border border-sky-400/30 shadow-2xl flex flex-col max-h-[88dvh]">
+            <div class="flex justify-between items-start mb-2">
+                <div>
+                    <span id="bio-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-1">
+                        ¡Nueva Especie!
+                    </span>
+                    <h2 id="bio-common-name" class="font-display text-2xl font-bold text-white leading-tight">Coporo</h2>
+                    <p id="bio-sci-name" class="text-xs italic text-sky-300">Prochilodus mariae</p>
+                </div>
+                <button id="btn-close-bio" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center font-bold hover:bg-white/20">✕</button>
             </div>
-          </div>
 
-          <div class="space-y-2 text-sm leading-relaxed text-slate-200">
-            <p class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Reseña bibliográfica</p>
-            <p id="ficha-bibliografia" class="text-xs sm:text-sm text-slate-200/95 bg-slate-950/50 p-3 rounded-xl border border-slate-800/80"></p>
-          </div>
-        </div>
+            <!-- Pequeña ilustración + lienzo de reconocimiento -->
+            <div class="relative w-full h-40 my-2 rounded-2xl bg-gradient-to-b from-sky-900/60 to-slate-900/90 border border-sky-300/20 flex items-center justify-center overflow-hidden">
+                <div id="bio-mini-illustration" class="absolute top-2 left-2.5 z-10 w-11 h-11 rounded-xl bg-slate-950/75 border border-sky-300/25 flex items-center justify-center shadow"></div>
+                <canvas id="bio-fish-canvas" width="320" height="160" class="w-full h-full"></canvas>
+                <span class="absolute bottom-2 right-2.5 text-[10px] text-sky-200/70 bg-slate-950/60 px-2 py-0.5 rounded-md">Vista de reconocimiento</span>
+            </div>
 
-        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <span>Capturadas: <strong id="hud-capturadas" class="text-cyan-200">1 / 6</strong></span>
-          <button id="btn-reiniciar" type="button" class="text-rose-400 hover:text-rose-300 underline cursor-pointer">
-            Reiniciar partida
-          </button>
+            <!-- Datos y Bibliografía -->
+            <div class="overflow-y-auto no-scrollbar space-y-2.5 text-xs text-slate-200 pr-1">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-900/70 p-2 rounded-xl border border-white/5">
+                        <span class="text-[10px] text-sky-400 block font-semibold">📍 Hábitat</span>
+                        <span id="bio-habitat" class="font-medium text-white">Cuenca del Orinoco</span>
+                    </div>
+                    <div class="bg-slate-900/70 p-2 rounded-xl border border-white/5">
+                        <span class="text-[10px] text-emerald-400 block font-semibold">📐 Tamaño Adulto</span>
+                        <span id="bio-max-size" class="font-medium text-white">Hasta 45 cm</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/70 p-3 rounded-xl border border-white/5 leading-relaxed">
+                    <span class="text-[10px] text-amber-300 block font-bold uppercase tracking-wider mb-1">📚 Reseña Biológica</span>
+                    <p id="bio-description" class="text-slate-200 text-xs leading-relaxed"></p>
+                </div>
+
+                <div class="bg-slate-900/70 p-3 rounded-xl border border-sky-400/15 leading-relaxed">
+                    <span class="text-[10px] text-sky-300 block font-bold uppercase tracking-wider mb-1">📖 Ficha Bibliográfica</span>
+                    <p id="bio-bibliography" class="text-slate-300 text-[11px] leading-relaxed"></p>
+                </div>
+            </div>
+
+            <button id="btn-confirm-bio" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950 font-display font-bold text-sm shadow-lg active:scale-95 transition">
+                ¡Cuidar en mi Acuario!
+            </button>
         </div>
-      </aside>
     </div>
-  </div>
 
-  <script>
-    const ESPECIES = [
-      {
-        id: "coporo",
-        codigo: "#01",
-        nombre: "Coporo",
-        nombreCientifico: "Prochilodus mariae",
-        tipo: "Pez de agua dulce",
-        svg: `<svg viewBox="0 0 120 75" class="w-28 h-20 sm:w-36 sm:h-24" xmlns="http://www.w3.org/2000/svg"><polygon points="86,38 112,20 112,56" fill="#64748b"/><ellipse cx="56" cy="38" rx="34" ry="19" fill="#94a3b8"/><path d="M35 23 Q56 14 76 24" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="34" r="4" fill="#0f172a"/><circle cx="31" cy="33" r="1.4" fill="#ffffff"/><path d="M22 43 Q27 46 32 43" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/></svg>`,
-        miniSvg: `<svg viewBox="0 0 120 75" class="w-16 h-11" xmlns="http://www.w3.org/2000/svg"><polygon points="86,38 112,20 112,56" fill="#64748b"/><ellipse cx="56" cy="38" rx="34" ry="19" fill="#94a3b8"/><circle cx="32" cy="34" r="4" fill="#0f172a"/><circle cx="31" cy="33" r="1.4" fill="#ffffff"/></svg>`,
-        bibliografia: "Pez migratorio de agua dulce característico de la cuenca del Orinoco. Presenta hábitos detritívoros y herbívoros, alimentándose de materia orgánica y microalgas sobre fondos fangosos o arenosos. Posee alto valor en la pesca continental y en la acuicultura regional."
-      },
-      {
-        id: "sardina",
-        codigo: "#02",
-        nombre: "Sardina",
-        nombreCientifico: "Sardinella aurita",
-        tipo: "Pez marino pelágico",
-        svg: `<svg viewBox="0 0 120 75" class="w-28 h-20 sm:w-36 sm:h-24" xmlns="http://www.w3.org/2000/svg"><polygon points="90,38 114,22 114,54" fill="#64748b"/><ellipse cx="58" cy="38" rx="36" ry="14" fill="#cbd5e1"/><line x1="28" y1="38" x2="86" y2="38" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="31" cy="35" r="3.8" fill="#0f172a"/><circle cx="30" cy="34" r="1.3" fill="#ffffff"/></svg>`,
-        miniSvg: `<svg viewBox="0 0 120 75" class="w-16 h-11" xmlns="http://www.w3.org/2000/svg"><polygon points="90,38 114,22 114,54" fill="#64748b"/><ellipse cx="58" cy="38" rx="36" ry="14" fill="#cbd5e1"/><circle cx="31" cy="35" r="3.8" fill="#0f172a"/><circle cx="30" cy="34" r="1.3" fill="#ffffff"/></svg>`,
-        bibliografia: "Pez marino de hábitos pelágicos y gregarios que forma grandes cardúmenes en aguas costeras cálidas y templadas. Se alimenta principalmente de plancton y cumple un papel ecológico clave como presa de peces mayores, aves y mamíferos marinos, además de sostener pesquerías tradicionales."
-      },
-      {
-        id: "tajali",
-        codigo: "#03",
-        nombre: "Tajalí",
-        nombreCientifico: "Trichiurus lepturus",
-        tipo: "Pez marino",
-        svg: `<svg viewBox="0 0 120 75" class="w-28 h-20 sm:w-36 sm:h-24" xmlns="http://www.w3.org/2000/svg"><path d="M14 36 Q58 22 112 41 Q58 48 14 36 Z" fill="#e2e8f0"/><path d="M26 30 Q62 18 106 38" fill="none" stroke="#94a3b8" stroke-width="2.5"/><circle cx="24" cy="35" r="3.5" fill="#0f172a"/><circle cx="23" cy="34" r="1.2" fill="#ffffff"/></svg>`,
-        miniSvg: `<svg viewBox="0 0 120 75" class="w-16 h-11" xmlns="http://www.w3.org/2000/svg"><path d="M14 36 Q58 22 112 41 Q58 48 14 36 Z" fill="#e2e8f0"/><circle cx="24" cy="35" r="3.5" fill="#0f172a"/></svg>`,
-        bibliografia: "Pez marino de cuerpo alargado, comprimido y acintado con brillo plateado y aleta dorsal extendida a lo largo de su dorso. Habita aguas costeras y plataformas continentales; es un depredador activo que se alimenta de peces pequeños, crustáceos y cefalópodos."
-      },
-      {
-        id: "cachama",
-        codigo: "#04",
-        nombre: "Cachama",
-        nombreCientifico: "Colossoma macropomum",
-        tipo: "Pez de agua dulce",
-        svg: `<svg viewBox="0 0 120 75" class="w-28 h-20 sm:w-36 sm:h-24" xmlns="http://www.w3.org/2000/svg"><polygon points="84,38 110,20 110,56" fill="#5c4033"/><ellipse cx="55" cy="38" rx="32" ry="22" fill="#7c533e"/><ellipse cx="52" cy="46" rx="22" ry="9" fill="#a17256" opacity="0.65"/><circle cx="33" cy="34" r="4" fill="#0f172a"/><circle cx="32" cy="33" r="1.4" fill="#ffffff"/></svg>`,
-        miniSvg: `<svg viewBox="0 0 120 75" class="w-16 h-11" xmlns="http://www.w3.org/2000/svg"><polygon points="84,38 110,20 110,56" fill="#5c4033"/><ellipse cx="55" cy="38" rx="32" ry="22" fill="#7c533e"/><circle cx="33" cy="34" r="4" fill="#0f172a"/></svg>`,
-        bibliografia: "Pez de agua dulce de gran tamaño propio de cuencas fluviales suramericanas como el Orinoco y el Amazonas. Su alimentación es omnívora con marcada preferencia por frutos, semillas y vegetación ribereña. Es ampliamente cultivado en acuicultura por su rápido crecimiento y rusticidad."
-      },
-      {
-        id: "pez-payaso",
-        codigo: "#05",
-        nombre: "Pez payaso",
-        nombreCientifico: "Amphiprioninae",
-        tipo: "Pez marino de arrecife",
-        svg: `<svg viewBox="0 0 120 75" class="w-28 h-20 sm:w-36 sm:h-24" xmlns="http://www.w3.org/2000/svg"><polygon points="84,38 108,22 108,54" fill="#ea580c"/><ellipse cx="56" cy="38" rx="31" ry="19" fill="#f97316"/><path d="M40 20 Q44 38 40 56 L49 56 Q53 38 49 20 Z" fill="#ffffff"/><path d="M62 21 Q65 38 62 54 L69 54 Q72 38 69 21 Z" fill="#ffffff"/><circle cx="32" cy="35" r="3.8" fill="#0f172a"/><circle cx="31" cy="34" r="1.3" fill="#ffffff"/></svg>`,
-        miniSvg: `<svg viewBox="0 0 120 75" class="w-16 h-11" xmlns="http://www.w3.org/2000/svg"><polygon points="84,38 108,22 108,54" fill="#ea580c"/><ellipse cx="56" cy="38" rx="31" ry="19" fill="#f97316"/><rect x="41" y="20" width="8" height="36" fill="#ffffff"/><rect x="61" y="21" width="7" height="33" fill="#ffffff"/><circle cx="32" cy="35" r="3.8" fill="#0f172a"/></svg>`,
-        bibliografia: "Pez marino de arrecifes coralinos y lagunas costeras tropicales reconocido por sus franjas blancas bordeadas en oscuro sobre fondo anaranjado. Vive en mutualismo con anémonas marinas, protegidas de sus tentáculos urticantes por una capa mucosa especial, y consume algas, zooplancton y restos orgánicos."
-      },
-      {
-        id: "pulpo",
-        codigo: "#06",
-        nombre: "Pulpo",
-        nombreCientifico: "Octopus vulgaris",
-        tipo: "Cefalópodo marino",
-        svg: `<svg viewBox="0 0 120 75" class="w-28 h-20 sm:w-36 sm:h-24" xmlns="http://www.w3.org/2000/svg"><circle cx="58" cy="28" r="20" fill="#9333ea"/><path d="M41 41 Q26 56 18 66 M48 45 Q39 59 35 68 M55 46 Q52 60 51 69 M62 46 Q65 60 67 69 M69 45 Q78 59 83 68 M75 41 Q90 56 99 66" stroke="#7e22ce" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="51" cy="27" r="3.8" fill="#ffffff"/><circle cx="65" cy="27" r="3.8" fill="#ffffff"/><circle cx="51" cy="27" r="1.8" fill="#0f172a"/><circle cx="65" cy="27" r="1.8" fill="#0f172a"/></svg>`,
-        miniSvg: `<svg viewBox="0 0 120 75" class="w-16 h-11" xmlns="http://www.w3.org/2000/svg"><circle cx="58" cy="28" r="20" fill="#9333ea"/><path d="M41 41 Q26 56 18 66 M58 46 Q58 60 58 69 M75 41 Q90 56 99 66" stroke="#7e22ce" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="51" cy="27" r="3.5" fill="#ffffff"/><circle cx="65" cy="27" r="3.5" fill="#ffffff"/></svg>`,
-        bibliografia: "Molusco cefalópodo marino desprovisto de concha externa, con ocho brazos dotados de ventosas y notable capacidad de camuflaje y cambio de textura mediante cromatóforos. Habita fondos rocosos, cuevas y arrecifes, alimentándose principalmente de crustáceos, moluscos y pequeños peces."
-      }
-    ];
+    <!-- ========================================== -->
+    <!-- MODAL 2: GACHA / SORTEOS DE ESPECIES       -->
+    <!-- ========================================== -->
+    <div id="modal-gacha" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="animate-pop w-full max-w-sm glass-panel rounded-3xl p-5 border border-amber-400/30 shadow-2xl text-center">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-1.5 bg-amber-500/20 px-3 py-1 rounded-full border border-amber-400/30">
+                    <span>🎟️</span>
+                    <span id="gacha-modal-tickets" class="text-amber-300 font-bold text-xs">2 Tickets</span>
+                </div>
+                <button id="btn-close-gacha" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center font-bold">✕</button>
+            </div>
 
-    const STORAGE_KEY = "ictiove_estado_v1";
+            <h2 class="font-display text-2xl font-bold text-white">Expedición Acuática</h2>
+            <p class="text-xs text-sky-200 mt-1">Usa tus tickets para descubrir huevos de las 6 especies.</p>
 
-    function estadoInicial() {
-      return {
-        especieActivaId: ESPECIES[0].id,
-        capturadas: [ESPECIES[0].id],
-        perlas: 100,
-        nivel: 1,
-        xp: 0,
-        hambre: 80,
-        felicidad: 80,
-        salud: 90,
-        mensaje: "Listo para cuidar tu especie en IctioVE"
-      };
+            <!-- Cápsula / Huevo animado de Gacha -->
+            <div class="my-5 relative h-40 rounded-2xl bg-gradient-to-b from-cyan-950/80 to-slate-900/90 border border-amber-300/20 flex flex-col items-center justify-center overflow-hidden">
+                <div id="gacha-orb" class="w-24 h-28 rounded-full bg-gradient-to-tr from-amber-300 via-yellow-100 to-white shadow-[0_0_35px_rgba(251,191,36,0.6)] flex items-center justify-center text-4xl transition-transform duration-500">
+                    🥚
+                </div>
+                <p id="gacha-status-text" class="mt-3 text-[11px] font-semibold text-amber-200">¡Listo para explorar las aguas!</p>
+            </div>
+
+            <!-- Probabilidades -->
+            <div class="flex justify-center gap-2 text-[10px] mb-4">
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Común 50%</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300">Poco Común 25%</span>
+                <span class="px-2 py-0.5 rounded bg-sky-950 text-sky-300">Raro 18%</span>
+                <span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300">Legendario 7%</span>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="btn-pull-gacha" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-display font-bold text-sm shadow-lg active:scale-95 transition">
+                    🎲 Realizar Sorteo (1 Ticket)
+                </button>
+                <button id="btn-free-demo-pull" class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-sky-300 text-[11px] font-semibold border border-white/10 transition">
+                    ✨ Tirada de Prueba Gratis (Modo Demo)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 3: LIBRO / ICTIOTECA                 -->
+    <!-- ========================================== -->
+    <div id="modal-book" class="hidden absolute inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="animate-pop w-full max-w-sm glass-panel rounded-3xl p-5 border border-sky-400/30 shadow-2xl flex flex-col max-h-[86dvh]">
+            <div class="flex justify-between items-center mb-3">
+                <div>
+                    <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">📖 Ictioteca Nacional</h2>
+                    <p id="book-progress" class="text-xs text-sky-300">Especies registradas: 1 / 6</p>
+                </div>
+                <button id="btn-close-book" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div id="book-grid" class="grid grid-cols-2 gap-2.5 overflow-y-auto no-scrollbar pr-0.5 py-1">
+                <!-- Se llena dinámicamente con tarjetas de especies -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 4: MUERTE Y REINICIO DE HUEVO        -->
+    <!-- ========================================== -->
+    <div id="modal-death" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-lg flex items-center justify-center p-4">
+        <div class="animate-pop w-full max-w-sm glass-panel rounded-3xl p-6 border border-rose-500/40 shadow-2xl text-center">
+            <div class="w-16 h-16 mx-auto rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-3xl mb-3">
+                💔
+            </div>
+            <h2 class="font-display text-2xl font-bold text-white">¡Tu pez no resistió!</h2>
+            <p id="death-reason" class="text-xs text-rose-200 mt-1.5 leading-relaxed">
+                El descuido agotó su energía vital. En la naturaleza los peces requieren agua limpia, alimento y estímulo constante.
+            </p>
+
+            <div class="my-4 p-3 rounded-2xl bg-slate-900/80 border border-white/10 text-xs text-sky-200">
+                <p class="font-semibold text-white mb-1">🔄 Ciclo de Crianza Reiniciado</p>
+                <p>Has recibido nuevamente el <strong class="text-amber-300">huevo de <span id="death-species-name">esta especie</span></strong> para volver a intentarlo. Su ficha sigue guardada en tu Libro.</p>
+            </div>
+
+            <button id="btn-restart-egg" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-display font-bold text-sm shadow-lg active:scale-95 transition">
+                🥚 Recibir Huevo e Iniciar de Nuevo
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * ICTIOVE - PROTOTIPO DE TAMAGOTCHI + GACHA DE ESPECIES
+ * ============================================================================
+ * Arquitectura en un solo archivo con renderizado procedural 2D articulado,
+ * ciclo de vida completo, sistema Gacha e Ictioteca educativa.
+ */
+
+// 1. BASE DE DATOS DE ESPECIES (EXCLUSIVAMENTE 6 ESPECIES FIJAS)
+const SPECIES_DB = [
+    {
+        id: 'coporo',
+        commonName: 'Coporo',
+        scientificName: 'Prochilodus mariae',
+        rarity: 'Común',
+        rarityColor: '#34d399',
+        habitat: 'Cuenca del Orinoco y Río Apure',
+        maxCm: 45.0,
+        minCm: 3.0,
+        description: 'Pez migratorio clave de los ríos llaneros. Su boca labiada y protráctil está adaptada para raspar detritos y algas sobre el fondo y troncos sumergidos.',
+        bibliography: 'Lasso, C. A., et al. (2004). Peces de la cuenca del Orinoco. Fundación La Salle de Ciencias Naturales / Instituto Alexander von Humboldt.',
+        miniSvg: `<svg viewBox="0 0 48 32" class="w-8 h-8"><ellipse cx="23" cy="16" rx="14" ry="9" fill="#94a3b8"/><polygon points="9,16 2,9 2,23" fill="#64748b"/><circle cx="31" cy="14" r="2.2" fill="#0f172a"/><circle cx="31.7" cy="13.3" r="0.8" fill="#fff"/></svg>`,
+        palette: {
+            bodyTop: '#64748b',
+            stripe: '#cbd5e1',
+            belly: '#e2e8f0',
+            fin: 'rgba(148, 163, 184, 0.72)',
+            pattern: 'coporo'
+        },
+        bodyRatio: { length: 1.12, height: 0.48, tailSize: 0.34 }
+    },
+    {
+        id: 'sardina',
+        commonName: 'Sardina',
+        scientificName: 'Sardinella aurita',
+        rarity: 'Común',
+        rarityColor: '#34d399',
+        habitat: 'Costas del Mar Caribe y Oriente de Venezuela',
+        maxCm: 28.0,
+        minCm: 2.0,
+        description: 'Pez pelágico plateado de cuerpo fusiforme que forma grandes cardúmenes en aguas costeras. Desempeña un rol ecológico central como alimento de aves, peces mayores y mamíferos marinos.',
+        bibliography: 'Cervigón, F. (1991). Los peces marinos de Venezuela (Vol. I). Fundación Científica Los Roques.',
+        miniSvg: `<svg viewBox="0 0 48 32" class="w-8 h-8"><ellipse cx="24" cy="16" rx="15" ry="7" fill="#38bdf8"/><ellipse cx="24" cy="18" rx="14" ry="4" fill="#e2e8f0"/><polygon points="9,16 2,10 2,22" fill="#94a3b8"/><circle cx="33" cy="15" r="2.2" fill="#0f172a"/><circle cx="33.7" cy="14.3" r="0.8" fill="#fff"/></svg>`,
+        palette: {
+            bodyTop: '#0284c7',
+            stripe: '#bae6fd',
+            belly: '#f8fafc',
+            fin: 'rgba(186, 230, 253, 0.7)',
+            pattern: 'sardina'
+        },
+        bodyRatio: { length: 1.25, height: 0.34, tailSize: 0.36 }
+    },
+    {
+        id: 'tajali',
+        commonName: 'Tajalí',
+        scientificName: 'Trichiurus lepturus',
+        rarity: 'Poco Común',
+        rarityColor: '#38bdf8',
+        habitat: 'Aguas costeras y plataforma continental del Caribe',
+        maxCm: 120.0,
+        minCm: 8.0,
+        description: 'Pez marino alargado y comprimido con aspecto de cinta plateada, aleta dorsal extendida a lo largo del dorso y mandíbula armada de dientes afilados para capturar peces pequeños y crustáceos.',
+        bibliography: 'Cervigón, F. (1994). Los peces marinos de Venezuela (Vol. III). Fundación Científica Los Roques.',
+        miniSvg: `<svg viewBox="0 0 48 32" class="w-8 h-8"><path d="M4,18 Q20,11 41,15 L44,17 L39,19 Q20,21 4,18 Z" fill="#cbd5e1"/><path d="M12,13 Q26,8 40,14" fill="none" stroke="#94a3b8" stroke-width="2"/><circle cx="37" cy="15.5" r="2" fill="#0f172a"/></svg>`,
+        palette: {
+            bodyTop: '#94a3b8',
+            stripe: '#e2e8f0',
+            belly: '#f1f5f9',
+            fin: 'rgba(203, 213, 225, 0.68)',
+            pattern: 'tajali'
+        },
+        bodyRatio: { length: 1.55, height: 0.25, tailSize: 0.32 }
+    },
+    {
+        id: 'cachama',
+        commonName: 'Cachama',
+        scientificName: 'Colossoma macropomum',
+        rarity: 'Común',
+        rarityColor: '#34d399',
+        habitat: 'Cuenca del Orinoco y Río Apure',
+        maxCm: 90.0,
+        minCm: 4.5,
+        description: 'Pez emblemático de los ríos llaneros. Su cuerpo robusto es gris plateado en el dorso y oscuro en la zona ventral, con dentición molariforme adaptada para triturar frutos y semillas.',
+        bibliography: 'Lasso, C. A., et al. (2004). Peces de la cuenca del Orinoco. Fundación La Salle de Ciencias Naturales.',
+        miniSvg: `<svg viewBox="0 0 48 32" class="w-8 h-8"><ellipse cx="23" cy="16" rx="13" ry="10.5" fill="#475569"/><path d="M11,18 Q23,26 35,18 Q23,22 11,18 Z" fill="#0f172a"/><polygon points="10,16 3,10 3,22" fill="#334155"/><circle cx="31" cy="14" r="2.2" fill="#0f172a"/></svg>`,
+        palette: {
+            bodyTop: '#64748b',
+            stripe: '#334155',
+            belly: '#0f172a',
+            fin: 'rgba(30, 41, 59, 0.8)',
+            pattern: 'cachama'
+        },
+        bodyRatio: { length: 1.15, height: 0.56, tailSize: 0.32 }
+    },
+    {
+        id: 'pez-payaso',
+        commonName: 'Pez payaso',
+        scientificName: 'Amphiprion ocellaris',
+        rarity: 'Raro',
+        rarityColor: '#60a5fa',
+        habitat: 'Arrecifes coralinos y zonas de anémonas',
+        maxCm: 11.0,
+        minCm: 1.8,
+        description: 'Conocido por su coloración naranja brillante con bandas blancas bordeadas de negro y por su relación mutualista con las anémonas marinas, que le brindan refugio frente a depredadores.',
+        bibliography: 'Fautin, D. G., & Allen, G. R. (1997). Field Guide to Anemonefishes and Their Host Sea Anemones. Western Australian Museum.',
+        miniSvg: `<svg viewBox="0 0 48 32" class="w-8 h-8"><ellipse cx="24" cy="16" rx="13" ry="8.5" fill="#f97316"/><rect x="19" y="8" width="3.5" height="16" rx="1.5" fill="#fff" stroke="#0f172a" stroke-width="1.2"/><rect x="27" y="9" width="3" height="14" rx="1.5" fill="#fff" stroke="#0f172a" stroke-width="1.2"/><polygon points="11,16 4,10 4,22" fill="#fb923c"/><circle cx="33" cy="14.5" r="2" fill="#0f172a"/></svg>`,
+        palette: {
+            bodyTop: '#ea580c',
+            stripe: '#f97316',
+            belly: '#fb923c',
+            fin: 'rgba(251, 146, 60, 0.82)',
+            pattern: 'payaso'
+        },
+        bodyRatio: { length: 1.02, height: 0.45, tailSize: 0.34 }
+    },
+    {
+        id: 'pulpo',
+        commonName: 'Pulpo',
+        scientificName: 'Octopus vulgaris',
+        rarity: 'Legendario',
+        rarityColor: '#fbbf24',
+        habitat: 'Fondos rocosos, arrecifes y praderas marinas del Caribe',
+        maxCm: 90.0,
+        minCm: 3.0,
+        description: 'Molusco cefalópodo de cuerpo blando sin concha interna, dotado de ocho brazos con ventosas, gran capacidad de camuflaje cromático y comportamiento exploratorio avanzado.',
+        bibliography: 'Roper, C. F. E., Sweeney, M. J., & Nauen, C. E. (1984). Cephalopods of the World (FAO Species Catalogue, Vol. 3).',
+        miniSvg: `<svg viewBox="0 0 48 32" class="w-8 h-8"><circle cx="24" cy="12" r="9" fill="#a855f7"/><path d="M16,18 Q12,26 10,29 M20,19 Q18,26 17,29 M24,19 Q24,26 24,29 M28,19 Q30,26 31,29 M32,18 Q36,26 38,29" fill="none" stroke="#9333ea" stroke-width="2.5" stroke-linecap="round"/><circle cx="21" cy="13" r="1.8" fill="#0f172a"/><circle cx="27" cy="13" r="1.8" fill="#0f172a"/></svg>`,
+        palette: {
+            bodyTop: '#9333ea',
+            stripe: '#c084fc',
+            belly: '#7e22ce',
+            fin: 'rgba(168, 85, 247, 0.78)',
+            pattern: 'pulpo'
+        },
+        bodyRatio: { length: 0.96, height: 0.52, tailSize: 0.38 }
+    }
+];
+
+// 2. ESTADO GLOBAL DEL JUEGO
+const gameState = {
+    tickets: 2,
+    unlockedIds: ['coporo'],
+    activeSpeciesId: 'coporo',
+    stage: 'egg', // 'egg', 'fry', 'juvenile', 'adult'
+    eggTaps: 0,
+    eggTapsNeeded: 5,
+    health: 100,
+    mood: 100,
+    waterCleanliness: 100,
+    growth: 0, // 0 a 100
+    adultRewardClaimed: false,
+    isDead: false,
+    isMeasuring: false,
+    measureTimer: 0,
+    isPlayingMiniGame: false
+};
+
+// 3. REFERENCIAS AL DOM Y CANVAS
+const canvas = document.getElementById('aquarium-canvas');
+const ctx = canvas.getContext('2d');
+let width = 0;
+let height = 0;
+
+// Entidades visuales del acuario
+const fish = {
+    x: 200,
+    y: 250,
+    vx: 1.2,
+    vy: 0.2,
+    targetX: 250,
+    targetY: 220,
+    facing: 1, // 1 derecha, -1 izquierda
+    scaleX: 1, // Interpolación suave al girar
+    swimPhase: 0,
+    wobbleEgg: 0,
+    happyJump: 0
+};
+
+let bubbles = [];
+let foodParticles = [];
+let playBubbles = [];
+let waterSplashParticles = [];
+let seaweeds = [];
+
+// 4. INICIALIZACIÓN Y REDIMENSIONAMIENTO
+function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Regenerar plantas del fondo adaptadas al ancho
+    seaweeds = [];
+    const count = Math.floor(width / 38);
+    for (let i = 0; i < count; i++) {
+        seaweeds.push({
+            x: 18 + i * 38 + (Math.random() * 14 - 7),
+            height: 65 + Math.random() * 75,
+            segments: 7,
+            phase: Math.random() * Math.PI * 2,
+            color: i % 2 === 0 ? '#0d9488' : '#059669'
+        });
+    }
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// 5. UTILIDADES DE UI Y NOTIFICACIONES
+let toastTimeout = null;
+function showToast(msg, duration = 2400) {
+    const toast = document.getElementById('floating-toast');
+    toast.textContent = msg;
+    toast.style.opacity = '1';
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        toast.style.opacity = '0';
+    }, duration);
+}
+
+function getActiveSpecies() {
+    return SPECIES_DB.find(s => s.id === gameState.activeSpeciesId) || SPECIES_DB[0];
+}
+
+function getStageInfo() {
+    if (gameState.stage === 'egg') return { label: 'Huevo', scale: 0.45, cmFactor: 0.15 };
+    if (gameState.growth < 35) {
+        gameState.stage = 'fry';
+        return { label: 'Alevín', scale: 0.52, cmFactor: 0.25 };
+    } else if (gameState.growth < 100) {
+        gameState.stage = 'juvenile';
+        return { label: 'Juvenil', scale: 0.78, cmFactor: 0.62 };
+    } else {
+        gameState.stage = 'adult';
+        return { label: 'Adulto', scale: 1.05, cmFactor: 1.0 };
+    }
+}
+
+function updateHUD() {
+    const sp = getActiveSpecies();
+    const stageInfo = getStageInfo();
+
+    document.getElementById('hud-tickets').textContent = gameState.tickets;
+    document.getElementById('gacha-modal-tickets').textContent = `${gameState.tickets} Tickets`;
+
+    const badge = document.getElementById('rarity-badge');
+    badge.textContent = sp.rarity;
+    badge.style.color = sp.rarityColor;
+    badge.style.borderColor = sp.rarityColor + '55';
+    badge.style.backgroundColor = sp.rarityColor + '22';
+
+    if (gameState.stage === 'egg') {
+        document.getElementById('hud-fish-name').textContent = `Huevo de ${sp.commonName}`;
+        document.getElementById('hud-stage-label').textContent = `Incubación: ${gameState.eggTaps}/${gameState.eggTapsNeeded} toques`;
+        document.getElementById('btn-current-bio').classList.add('hidden');
+    } else {
+        document.getElementById('hud-fish-name').textContent = sp.commonName;
+        document.getElementById('hud-stage-label').textContent = `Etapa: ${stageInfo.label} (${sp.scientificName})`;
+        document.getElementById('btn-current-bio').classList.remove('hidden');
     }
 
-    let estado = cargarEstado();
+    const h = Math.max(0, Math.round(gameState.health));
+    const m = Math.max(0, Math.round(gameState.mood));
+    const w = Math.max(0, Math.round(gameState.waterCleanliness));
+    const g = Math.min(100, Math.round(gameState.growth));
 
-    function cargarEstado() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return estadoInicial();
-        const parsed = JSON.parse(raw);
-        const idsValidos = ESPECIES.map(e => e.id);
-        const especieActivaId = idsValidos.includes(parsed.especieActivaId) ? parsed.especieActivaId : ESPECIES[0].id;
-        const capturadas = Array.isArray(parsed.capturadas)
-          ? parsed.capturadas.filter(id => idsValidos.includes(id))
-          : [especieActivaId];
-        if (!capturadas.includes(especieActivaId)) capturadas.push(especieActivaId);
-        return {
-          ...estadoInicial(),
-          ...parsed,
-          especieActivaId,
-          capturadas
-        };
-      } catch (_) {
-        return estadoInicial();
-      }
-    }
+    document.getElementById('val-health').textContent = `${h}%`;
+    document.getElementById('bar-health').style.width = `${h}%`;
 
-    function guardarEstado() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
-    }
+    document.getElementById('val-mood').textContent = `${m}%`;
+    document.getElementById('bar-mood').style.width = `${m}%`;
 
-    function clamp(n, min = 0, max = 100) {
-      return Math.max(min, Math.min(max, Math.round(n)));
-    }
+    document.getElementById('val-water').textContent = `${w}%`;
+    document.getElementById('bar-growth').style.width = `${g}%`;
+    document.getElementById('val-growth').textContent = `${g}%`;
+}
 
-    function sumarXp(cantidad) {
-      estado.xp += cantidad;
-      while (estado.xp >= estado.nivel * 50) {
-        estado.xp -= estado.nivel * 50;
-        estado.nivel += 1;
-        estado.mensaje = "¡Subió a Nivel " + estado.nivel + "!";
-      }
-    }
+// 6. DIBUJO PROCEDURAL DE ESPECIES (ALTA FLUIDEZ Y DETALLE POR ESPECIE)
+function drawArticulatedFish(targetCtx, sp, x, y, scale, facingScale, timePhase, moodVal, healthVal, isStaticPreview = false) {
+    targetCtx.save();
+    targetCtx.translate(x, y);
+    targetCtx.scale(facingScale * scale, scale);
 
-    function obtenerEspecieActiva() {
-      return ESPECIES.find(e => e.id === estado.especieActivaId) || ESPECIES[0];
-    }
+    const baseLen = 88 * sp.bodyRatio.length;
+    const baseH = 44 * sp.bodyRatio.height;
+    const tailLen = 30 * sp.bodyRatio.tailSize;
 
-    function seleccionarEspecie(id, textoExtra = "") {
-      const esp = ESPECIES.find(e => e.id === id);
-      if (!esp) return;
-      estado.especieActivaId = esp.id;
-      if (!estado.capturadas.includes(esp.id)) {
-        estado.capturadas.push(esp.id);
-      }
-      estado.mensaje = textoExtra || ("Observando a " + esp.nombre);
-      guardarEstado();
-      render();
-    }
+    const energy = isStaticPreview ? 0.6 : Math.max(0.25, (moodVal / 100) * 1.1);
+    const tailWave = Math.sin(timePhase * 6) * (isStaticPreview ? 3 : 9 * energy);
+    const bodyWave = Math.sin(timePhase * 6 - 0.8) * (isStaticPreview ? 1.2 : 3.5 * energy);
+    const pecWave = Math.sin(timePhase * 8) * 0.28;
 
-    function sortearEspecie() {
-      const costo = 20;
-      if (estado.perlas < costo) {
-        estado.mensaje = "Necesitas 20 perlas para sortear (juega para ganar perlas)";
-        guardarEstado();
-        render();
+    // Caso especial: Pulpo
+    if (sp.id === 'pulpo') {
+        for (let t = 0; t < 5; t++) {
+            const offset = (t - 2) * 8.5;
+            const wave = Math.sin(timePhase * 5 + t * 0.9) * (isStaticPreview ? 3 : 8 * energy);
+            targetCtx.strokeStyle = t % 2 === 0 ? sp.palette.bodyTop : sp.palette.belly;
+            targetCtx.lineWidth = 6.5;
+            targetCtx.lineCap = 'round';
+            targetCtx.beginPath();
+            targetCtx.moveTo(-baseLen * 0.1, offset * 0.45);
+            targetCtx.quadraticCurveTo(-baseLen * 0.45, offset * 1.1 + wave, -baseLen * 0.82, offset * 1.45 - wave * 0.8);
+            targetCtx.stroke();
+        }
+
+        const mantoGrad = targetCtx.createRadialGradient(baseLen * 0.1, -baseH * 0.2, 4, baseLen * 0.12, 0, baseLen * 0.48);
+        mantoGrad.addColorStop(0, sp.palette.stripe);
+        mantoGrad.addColorStop(0.55, sp.palette.bodyTop);
+        mantoGrad.addColorStop(1, sp.palette.belly);
+
+        targetCtx.fillStyle = mantoGrad;
+        targetCtx.beginPath();
+        targetCtx.ellipse(baseLen * 0.14, 0, baseLen * 0.36, baseH * 0.72, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        const eyeX = baseLen * 0.28;
+        const eyeY = -baseH * 0.15;
+        const eyeR = Math.max(4.5, baseH * 0.16);
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#090d16';
+        targetCtx.beginPath();
+        targetCtx.arc(eyeX + eyeR * 0.2, eyeY, eyeR * 0.55, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(eyeX + eyeR * 0.35, eyeY - eyeR * 0.25, eyeR * 0.22, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.restore();
         return;
-      }
-      estado.perlas -= costo;
-      const indice = Math.floor(Math.random() * ESPECIES.length);
-      const elegida = ESPECIES[indice];
-      const esNueva = !estado.capturadas.includes(elegida.id);
-      seleccionarEspecie(
-        elegida.id,
-        esNueva ? ("¡Nueva especie obtenida: " + elegida.nombre + "!") : ("Salió " + elegida.nombre + " (+15 XP)")
-      );
-      sumarXp(15);
-      guardarEstado();
-      render();
     }
 
-    function render() {
-      const esp = obtenerEspecieActiva();
+    // Aleta Dorsal (arriba)
+    targetCtx.save();
+    targetCtx.fillStyle = sp.palette.fin;
+    targetCtx.beginPath();
+    if (sp.id === 'tajali') {
+        targetCtx.moveTo(baseLen * 0.22, -baseH * 0.55);
+        targetCtx.quadraticCurveTo(-baseLen * 0.1, -baseH * 1.35 + bodyWave * 0.3, -baseLen * 0.48 + tailWave * 0.25, -baseH * 0.75);
+        targetCtx.lineTo(-baseLen * 0.45, -baseH * 0.35);
+    } else {
+        targetCtx.moveTo(-baseLen * 0.02, -baseH * 0.68);
+        targetCtx.quadraticCurveTo(-baseLen * 0.22, -baseH * 1.28, -baseLen * 0.42 + tailWave * 0.25, -baseH * 0.95);
+        targetCtx.lineTo(-baseLen * 0.38, -baseH * 0.55);
+    }
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.restore();
 
-      document.getElementById("hud-perlas").textContent = estado.perlas;
-      document.getElementById("hud-nivel").textContent = "Nv. " + estado.nivel;
-      document.getElementById("hud-capturadas").textContent = estado.capturadas.length + " / " + ESPECIES.length;
+    // Aleta Anal / Ventral (abajo)
+    targetCtx.save();
+    targetCtx.fillStyle = sp.palette.fin;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-baseLen * 0.12, baseH * 0.62);
+    targetCtx.quadraticCurveTo(-baseLen * 0.28, baseH * 1.12, -baseLen * 0.44 + tailWave * 0.25, baseH * 0.85);
+    targetCtx.lineTo(-baseLen * 0.4, baseH * 0.48);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.restore();
 
-      document.getElementById("badge-tipo").textContent = esp.tipo;
-      document.getElementById("nombre-especie").textContent = esp.nombre;
-      document.getElementById("nombre-cientifico").textContent = esp.nombreCientifico;
-      document.getElementById("contenedor-svg-tanque").innerHTML = esp.svg;
-      document.getElementById("mensaje-estado").textContent = estado.mensaje;
+    // Aleta Caudal (Cola articulada con onda sinusoidal)
+    targetCtx.save();
+    targetCtx.translate(-baseLen * 0.46, bodyWave * 0.5);
+    targetCtx.fillStyle = sp.palette.fin;
+    targetCtx.beginPath();
+    targetCtx.moveTo(4, 0);
+    targetCtx.quadraticCurveTo(-tailLen * 0.6, -baseH * 0.65 + tailWave, -tailLen, -baseH * 0.55 + tailWave * 1.35);
+    targetCtx.quadraticCurveTo(-tailLen * 0.72, tailWave * 0.8, -tailLen, baseH * 0.55 + tailWave * 1.35);
+    targetCtx.quadraticCurveTo(-tailLen * 0.6, baseH * 0.65 + tailWave, 4, 0);
+    targetCtx.fill();
+    targetCtx.restore();
 
-      estado.hambre = clamp(estado.hambre);
-      estado.felicidad = clamp(estado.felicidad);
-      estado.salud = clamp(estado.salud);
+    // Cuerpo Principal con degradado dorsal -> ventral
+    const bodyGrad = targetCtx.createLinearGradient(0, -baseH * 0.8, 0, baseH * 0.8);
+    bodyGrad.addColorStop(0, sp.palette.bodyTop);
+    bodyGrad.addColorStop(0.55, sp.palette.stripe);
+    bodyGrad.addColorStop(1, sp.palette.belly);
 
-      document.getElementById("val-hambre").textContent = estado.hambre + "%";
-      document.getElementById("val-felicidad").textContent = estado.felicidad + "%";
-      document.getElementById("val-salud").textContent = estado.salud + "%";
+    targetCtx.fillStyle = bodyGrad;
+    targetCtx.beginPath();
+    targetCtx.moveTo(baseLen * 0.52, 0);
+    targetCtx.bezierCurveTo(
+        baseLen * 0.35, -baseH * 0.88,
+        -baseLen * 0.25, -baseH * 0.85 + bodyWave * 0.3,
+        -baseLen * 0.48, bodyWave * 0.5
+    );
+    targetCtx.bezierCurveTo(
+        -baseLen * 0.25, baseH * 0.85 + bodyWave * 0.3,
+        baseLen * 0.35, baseH * 0.88,
+        baseLen * 0.52, 0
+    );
+    targetCtx.closePath();
+    targetCtx.fill();
 
-      document.getElementById("bar-hambre").style.width = estado.hambre + "%";
-      document.getElementById("bar-felicidad").style.width = estado.felicidad + "%";
-      document.getElementById("bar-salud").style.width = estado.salud + "%";
+    // Recorte interno para patrones de cada especie
+    targetCtx.save();
+    targetCtx.clip();
 
-      document.getElementById("ficha-codigo").textContent = esp.codigo;
-      document.getElementById("ficha-imagen").innerHTML = esp.miniSvg;
-      document.getElementById("ficha-titulo").textContent = esp.nombre;
-      document.getElementById("ficha-subtitulo").textContent = esp.nombreCientifico;
-      document.getElementById("ficha-habitat-tag").textContent = esp.tipo;
-      document.getElementById("ficha-bibliografia").textContent = esp.bibliografia;
-
-      const selector = document.getElementById("selector-especies");
-      selector.innerHTML = "";
-      ESPECIES.forEach(item => {
-        const activa = item.id === esp.id;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = [
-          "flex flex-col items-center justify-center p-2 rounded-xl border text-center transition cursor-pointer",
-          activa
-            ? "bg-cyan-500/20 border-cyan-400 text-white shadow-sm"
-            : "bg-slate-950/60 border-slate-800 hover:border-cyan-700/60 text-slate-300"
-        ].join(" ");
-        btn.innerHTML = `
-          <div class="h-10 flex items-center justify-center">${item.miniSvg}</div>
-          <span class="text-xs font-semibold mt-1">${item.nombre}</span>
-        `;
-        btn.addEventListener("click", () => seleccionarEspecie(item.id));
-        selector.appendChild(btn);
-      });
+    if (sp.id === 'pez-payaso') {
+        const bands = [0.16, -0.14];
+        bands.forEach(pos => {
+            targetCtx.fillStyle = '#0f172a';
+            targetCtx.fillRect(baseLen * pos - 4.5, -baseH * 0.9, 9, baseH * 1.8);
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.fillRect(baseLen * pos - 2.8, -baseH * 0.9, 5.6, baseH * 1.8);
+        });
+    } else if (sp.id === 'sardina' || sp.id === 'coporo') {
+        targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        targetCtx.lineWidth = 2.2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(baseLen * 0.32, 0);
+        targetCtx.lineTo(-baseLen * 0.44, bodyWave * 0.4);
+        targetCtx.stroke();
+    } else if (sp.id === 'cachama') {
+        targetCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+        targetCtx.fillRect(-baseLen * 0.5, baseH * 0.22, baseLen, baseH * 0.7);
     }
 
-    document.getElementById("btn-sortear").addEventListener("click", sortearEspecie);
+    const shine = targetCtx.createLinearGradient(0, -baseH * 0.8, 0, 0);
+    shine.addColorStop(0, 'rgba(255,255,255,0.28)');
+    shine.addColorStop(1, 'rgba(255,255,255,0)');
+    targetCtx.fillStyle = shine;
+    targetCtx.fillRect(-baseLen * 0.5, -baseH * 0.8, baseLen, baseH * 0.8);
 
-    document.getElementById("btn-alimentar").addEventListener("click", () => {
-      const esp = obtenerEspecieActiva();
-      estado.hambre = clamp(estado.hambre + 20);
-      estado.felicidad = clamp(estado.felicidad + 5);
-      sumarXp(10);
-      estado.mensaje = esp.nombre + " fue alimentado (+Hambre)";
-      guardarEstado();
-      render();
+    targetCtx.restore();
+
+    // Ojo expresivo
+    const eyeX = baseLen * 0.31;
+    const eyeY = -baseH * 0.14;
+    const eyeR = Math.max(4.5, baseH * 0.16);
+
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.beginPath();
+    targetCtx.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = '#090d16';
+    targetCtx.beginPath();
+    targetCtx.arc(eyeX + eyeR * 0.22, eyeY, eyeR * 0.56, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.beginPath();
+    targetCtx.arc(eyeX + eyeR * 0.35, eyeY - eyeR * 0.25, eyeR * 0.22, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    if (!isStaticPreview && (healthVal < 35 || moodVal < 35)) {
+        targetCtx.fillStyle = sp.palette.bodyTop;
+        targetCtx.beginPath();
+        targetCtx.arc(eyeX, eyeY, eyeR * 1.05, Math.PI, Math.PI * 2);
+        targetCtx.fill();
+    }
+
+    // Aleta Pectoral lateral animada
+    targetCtx.save();
+    targetCtx.translate(baseLen * 0.08, baseH * 0.22);
+    targetCtx.rotate(pecWave);
+    targetCtx.fillStyle = sp.palette.fin;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, 0);
+    targetCtx.quadraticCurveTo(-baseLen * 0.18, baseH * 0.38, -baseLen * 0.26, baseH * 0.14);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.restore();
+
+    targetCtx.restore();
+}
+
+// Dibujar Huevo en el sustrato
+function drawEgg(x, y, time) {
+    const sp = getActiveSpecies();
+    const wobble = Math.sin(time * 3.5) * 0.06 + fish.wobbleEgg;
+    fish.wobbleEgg *= 0.88;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(wobble);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 28, 24, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const grad = ctx.createRadialGradient(-8, -10, 4, 0, 0, 32);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, '#fef3c7');
+    grad.addColorStop(1, sp.rarityColor);
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 23, 29, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (gameState.eggTaps > 0) {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-4, -14);
+        ctx.lineTo(3, -5);
+        ctx.lineTo(-5, 3);
+        if (gameState.eggTaps >= 3) {
+            ctx.lineTo(5, 11);
+            ctx.lineTo(-2, 18);
+        }
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+// Dibujar Regla de Medición sobre el pez
+function drawMeasuringRuler(x, y, sp, stageInfo) {
+    const cm = (sp.minCm + (sp.maxCm - sp.minCm) * (gameState.growth / 100)).toFixed(1);
+    const rulerW = 140 * stageInfo.scale + 40;
+    const rx = x - rulerW / 2;
+    const ry = y + 48 * stageInfo.scale;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rulerW, 28, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1;
+    for (let i = 10; i < rulerW - 10; i += 8) {
+        ctx.beginPath();
+        ctx.moveTo(rx + i, ry);
+        ctx.lineTo(rx + i, ry + (i % 16 === 0 ? 9 : 5));
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`📏 ${cm} cm / ${sp.maxCm} cm (Adulto)`, x, ry + 21);
+    ctx.restore();
+}
+
+// 7. BUCLE PRINCIPAL DE ANIMACIÓN Y FÍSICA DEL ACUARIO
+let lastTime = performance.now();
+function animate(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+    const timeSec = now / 1000;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const dirtFactor = 1 - gameState.waterCleanliness / 100;
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, dirtFactor > 0.45 ? '#1b3a32' : '#0b4f6c');
+    bgGrad.addColorStop(0.65, dirtFactor > 0.45 ? '#132a22' : '#062c43');
+    bgGrad.addColorStop(1, '#041824');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+        const rayX = width * (0.18 + i * 0.22) + Math.sin(timeSec * 0.6 + i) * 18;
+        const rayGrad = ctx.createLinearGradient(rayX, 0, rayX + 40, height * 0.78);
+        rayGrad.addColorStop(0, 'rgba(186, 230, 253, 0.14)');
+        rayGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(rayX - 22, 0);
+        ctx.lineTo(rayX + 26, 0);
+        ctx.lineTo(rayX + 85, height * 0.78);
+        ctx.lineTo(rayX - 55, height * 0.78);
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+
+    seaweeds.forEach(sw => {
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const baseY = height - 28;
+        ctx.moveTo(sw.x, baseY);
+        for (let s = 1; s <= sw.segments; s++) {
+            const ratio = s / sw.segments;
+            const sway = Math.sin(timeSec * 1.8 + sw.phase + ratio * 2.5) * (12 * ratio);
+            ctx.lineTo(sw.x + sway, baseY - sw.height * ratio);
+        }
+        ctx.stroke();
+        ctx.restore();
     });
 
-    document.getElementById("btn-jugar").addEventListener("click", () => {
-      const esp = obtenerEspecieActiva();
-      estado.felicidad = clamp(estado.felicidad + 20);
-      estado.hambre = clamp(estado.hambre - 10);
-      estado.perlas += 10;
-      sumarXp(15);
-      estado.mensaje = "¡Jugaste con " + esp.nombre + "! Ganaste 10 perlas";
-      guardarEstado();
-      render();
-    });
+    const sandGrad = ctx.createLinearGradient(0, height - 38, 0, height);
+    sandGrad.addColorStop(0, '#926c44');
+    sandGrad.addColorStop(1, '#5c4024');
+    ctx.fillStyle = sandGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, height - 28);
+    ctx.quadraticCurveTo(width * 0.3, height - 38, width * 0.65, height - 26);
+    ctx.quadraticCurveTo(width * 0.85, height - 20, width, height - 30);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
 
-    document.getElementById("btn-limpiar").addEventListener("click", () => {
-      const esp = obtenerEspecieActiva();
-      estado.salud = clamp(estado.salud + 25);
-      estado.felicidad = clamp(estado.felicidad + 5);
-      sumarXp(10);
-      estado.mensaje = "Agua del acuario limpiada para " + esp.nombre;
-      guardarEstado();
-      render();
-    });
+    if (dirtFactor > 0.15) {
+        const specks = Math.floor(dirtFactor * 35);
+        ctx.fillStyle = `rgba(132, 169, 85, ${dirtFactor * 0.45})`;
+        for (let i = 0; i < specks; i++) {
+            const px = (Math.sin(i * 73.1 + timeSec * 0.3) * 0.5 + 0.5) * width;
+            const py = (Math.cos(i * 41.7 + timeSec * 0.2) * 0.5 + 0.5) * (height - 45);
+            ctx.beginPath();
+            ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
 
-    document.getElementById("btn-reiniciar").addEventListener("click", () => {
-      estado = estadoInicial();
-      guardarEstado();
-      render();
-    });
+    if (Math.random() < 0.08) {
+        bubbles.push({
+            x: 20 + Math.random() * (width - 40),
+            y: height - 30,
+            r: 1.8 + Math.random() * 3.5,
+            speed: 28 + Math.random() * 35
+        });
+    }
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+    ctx.lineWidth = 1;
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        b.y -= b.speed * dt;
+        b.x += Math.sin(timeSec * 3 + i) * 0.4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+        if (b.y < 10) bubbles.splice(i, 1);
+    }
 
-    render();
-  </script>
+    for (let i = foodParticles.length - 1; i >= 0; i--) {
+        const f = foodParticles[i];
+        f.y += f.vy * dt;
+        f.x += Math.sin(timeSec * 4 + i) * 0.35;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (gameState.stage !== 'egg') {
+            const dist = Math.hypot(fish.x - f.x, fish.y - f.y);
+            if (dist < 28) {
+                foodParticles.splice(i, 1);
+                onFishAteFood();
+                continue;
+            }
+        }
+        if (f.y > height - 32) foodParticles.splice(i, 1);
+    }
+
+    for (let i = playBubbles.length - 1; i >= 0; i--) {
+        const pb = playBubbles[i];
+        pb.y -= pb.vy * dt;
+        pb.pulse += dt * 5;
+        const r = pb.r + Math.sin(pb.pulse) * 2.5;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pb.x, pb.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        if (pb.y < 20) playBubbles.splice(i, 1);
+    }
+    if (gameState.isPlayingMiniGame && playBubbles.length < 4 && Math.random() < 0.06) {
+        spawnPlayBubble();
+    }
+
+    if (gameState.stage === 'egg') {
+        fish.x = width / 2;
+        fish.y = height - 56;
+        drawEgg(fish.x, fish.y, timeSec);
+    } else {
+        updateFishMovement(dt, timeSec);
+        const sp = getActiveSpecies();
+        const stageInfo = getStageInfo();
+        drawArticulatedFish(
+            ctx,
+            sp,
+            fish.x,
+            fish.y,
+            stageInfo.scale,
+            fish.scaleX,
+            fish.swimPhase,
+            gameState.mood,
+            gameState.health,
+            false
+        );
+
+        if (gameState.isMeasuring) {
+            drawMeasuringRuler(fish.x, fish.y, sp, stageInfo);
+            gameState.measureTimer -= dt;
+            if (gameState.measureTimer <= 0) {
+                gameState.isMeasuring = false;
+            }
+        }
+    }
+
+    for (let i = waterSplashParticles.length - 1; i >= 0; i--) {
+        const wp = waterSplashParticles[i];
+        wp.x += wp.vx * dt;
+        wp.y += wp.vy * dt;
+        wp.life -= dt;
+        ctx.fillStyle = `rgba(125, 211, 252, ${Math.max(0, wp.life)})`;
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, wp.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (wp.life <= 0) waterSplashParticles.splice(i, 1);
+    }
+
+    requestAnimationFrame(animate);
+}
+
+function updateFishMovement(dt, timeSec) {
+    if (foodParticles.length > 0) {
+        fish.targetX = foodParticles[0].x;
+        fish.targetY = foodParticles[0].y;
+    } else if (playBubbles.length > 0) {
+        fish.targetX = playBubbles[0].x;
+        fish.targetY = playBubbles[0].y;
+    } else if (Math.hypot(fish.targetX - fish.x, fish.targetY - fish.y) < 25 || Math.random() < 0.012) {
+        fish.targetX = 65 + Math.random() * (width - 130);
+        fish.targetY = 65 + Math.random() * (height - 150);
+    }
+
+    const dx = fish.targetX - fish.x;
+    const dy = fish.targetY - fish.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const speed = (foodParticles.length > 0 || playBubbles.length > 0) ? 135 : 58;
+
+    fish.vx += ((dx / dist) * speed - fish.vx) * 2.5 * dt;
+    fish.vy += ((dy / dist) * speed - fish.vy) * 2.5 * dt;
+
+    fish.x += fish.vx * dt;
+    fish.y += fish.vy * dt + Math.sin(timeSec * 3) * 0.25;
+
+    fish.x = Math.max(55, Math.min(width - 55, fish.x));
+    fish.y = Math.max(55, Math.min(height - 75, fish.y));
+
+    if (Math.abs(fish.vx) > 4) {
+        fish.facing = fish.vx > 0 ? 1 : -1;
+    }
+    fish.scaleX += (fish.facing - fish.scaleX) * 7 * dt;
+    fish.swimPhase += dt * (1 + Math.hypot(fish.vx, fish.vy) * 0.025);
+}
+
+// 8. LÓGICA DE INTERACCIONES Y CUIDADO
+function onFishAteFood() {
+    gameState.health = Math.min(100, gameState.health + 14);
+    gameState.waterCleanliness = Math.max(0, gameState.waterCleanliness - 4);
+    addGrowth(12);
+    showToast('😋 ¡Ñam! Vida +14% y Crecimiento +12%');
+    updateHUD();
+}
+
+function addGrowth(amount) {
+    if (gameState.stage === 'egg' || gameState.isDead) return;
+    const prevStage = gameState.stage;
+    gameState.growth = Math.min(100, gameState.growth + amount);
+    getStageInfo();
+
+    if (prevStage !== 'adult' && gameState.stage === 'adult' && !gameState.adultRewardClaimed) {
+        gameState.adultRewardClaimed = true;
+        gameState.tickets += 2;
+        showToast('🎉 ¡Llegó a ADULTO! Ganaste +2 Tickets de Sorteo 🎟️', 3800);
+    }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+
+    if (gameState.stage === 'egg') {
+        const dist = Math.hypot(px - fish.x, py - fish.y);
+        if (dist < 65) {
+            gameState.eggTaps++;
+            fish.wobbleEgg = (Math.random() > 0.5 ? 1 : -1) * 0.35;
+            spawnSplash(fish.x, fish.y, 8);
+            updateHUD();
+
+            if (gameState.eggTaps >= gameState.eggTapsNeeded) {
+                hatchEgg();
+            } else {
+                showToast(`🥚 ¡Se está agrietando! (${gameState.eggTaps}/${gameState.eggTapsNeeded})`, 1200);
+            }
+        }
+        return;
+    }
+
+    if (gameState.isPlayingMiniGame) {
+        for (let i = playBubbles.length - 1; i >= 0; i--) {
+            const pb = playBubbles[i];
+            if (Math.hypot(px - pb.x, py - pb.y) < pb.r + 18) {
+                playBubbles.splice(i, 1);
+                spawnSplash(pb.x, pb.y, 12);
+                gameState.mood = Math.min(100, gameState.mood + 15);
+                addGrowth(8);
+                showToast('✨ ¡Genial! Emoción +15%', 1400);
+                updateHUD();
+                return;
+            }
+        }
+    }
+
+    fish.targetX = px;
+    fish.targetY = py;
+    spawnSplash(px, py, 5);
+});
+
+function spawnSplash(x, y, count) {
+    for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 30 + Math.random() * 65;
+        waterSplashParticles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 2 + Math.random() * 3,
+            life: 0.7 + Math.random() * 0.4
+        });
+    }
+}
+
+function spawnPlayBubble() {
+    playBubbles.push({
+        x: 45 + Math.random() * (width - 90),
+        y: height - 55,
+        r: 18,
+        vy: 38 + Math.random() * 25,
+        pulse: Math.random() * Math.PI
+    });
+}
+
+function hatchEgg() {
+    gameState.stage = 'fry';
+    gameState.growth = 5;
+    gameState.health = 100;
+    gameState.mood = 100;
+    fish.y = height * 0.55;
+    spawnSplash(fish.x, fish.y, 24);
+
+    if (!gameState.unlockedIds.includes(gameState.activeSpeciesId)) {
+        gameState.unlockedIds.push(gameState.activeSpeciesId);
+    }
+
+    updateHUD();
+    openBioModal(getActiveSpecies(), true);
+}
+
+// Botones de Cuidado
+document.getElementById('act-feed').addEventListener('click', () => {
+    if (gameState.stage === 'egg') {
+        showToast('🥚 Primero toca el huevo para que nazca el pez.');
+        return;
+    }
+    for (let i = 0; i < 4; i++) {
+        foodParticles.push({
+            x: 60 + Math.random() * (width - 120),
+            y: 25 + Math.random() * 25,
+            vy: 38 + Math.random() * 18
+        });
+    }
+    showToast('🍤 Alimento lanzado al agua');
+});
+
+document.getElementById('act-clean').addEventListener('click', () => {
+    gameState.waterCleanliness = 100;
+    gameState.health = Math.min(100, gameState.health + 8);
+    for (let i = 0; i < 28; i++) {
+        bubbles.push({
+            x: Math.random() * width,
+            y: height - 25,
+            r: 3 + Math.random() * 5,
+            speed: 85 + Math.random() * 75
+        });
+    }
+    showToast('💧 ¡Agua renovada y cristalina! (+8% Vida)');
+    updateHUD();
+});
+
+document.getElementById('act-measure').addEventListener('click', () => {
+    if (gameState.stage === 'egg') {
+        showToast('🥚 Aún es un huevo. ¡Incúbalo primero!');
+        return;
+    }
+    gameState.isMeasuring = true;
+    gameState.measureTimer = 4.0;
+    const sp = getActiveSpecies();
+    const cm = (sp.minCm + (sp.maxCm - sp.minCm) * (gameState.growth / 100)).toFixed(1);
+    showToast(`📏 Tamaño actual: ${cm} cm (${Math.round(gameState.growth)}% hacia adulto)`);
+});
+
+document.getElementById('act-play').addEventListener('click', () => {
+    if (gameState.stage === 'egg') {
+        showToast('🥚 Toca el huevo directamente para darle calor.');
+        return;
+    }
+    gameState.isPlayingMiniGame = !gameState.isPlayingMiniGame;
+    const banner = document.getElementById('play-mode-banner');
+    if (gameState.isPlayingMiniGame) {
+        banner.classList.remove('hidden');
+        for (let i = 0; i < 4; i++) spawnPlayBubble();
+    } else {
+        banner.classList.add('hidden');
+        playBubbles = [];
+    }
+});
+
+document.getElementById('btn-stop-play').addEventListener('click', () => {
+    gameState.isPlayingMiniGame = false;
+    playBubbles = [];
+    document.getElementById('play-mode-banner').classList.add('hidden');
+});
+
+// 9. DEGRADACIÓN TEMPORAL Y MUERTE POR DESCUIDO
+function passTimeTick(multiplier = 1) {
+    if (gameState.stage === 'egg' || gameState.isDead) return;
+
+    gameState.waterCleanliness = Math.max(0, gameState.waterCleanliness - 2.2 * multiplier);
+    gameState.mood = Math.max(0, gameState.mood - 2.8 * multiplier);
+
+    let healthLoss = 1.6 * multiplier;
+    if (gameState.waterCleanliness < 40) healthLoss += 2.2 * multiplier;
+    if (gameState.mood < 30) healthLoss += 1.5 * multiplier;
+
+    gameState.health = Math.max(0, gameState.health - healthLoss);
+    updateHUD();
+
+    if (gameState.health <= 0 || gameState.mood <= 0) {
+        triggerFishDeath(
+            gameState.health <= 0
+                ? 'Falta de alimentación y agua sucia agotaron su salud.'
+                : 'Su barra de emoción llegó a cero por falta de juego e interacción.'
+        );
+    }
+}
+
+setInterval(() => passTimeTick(0.45), 4000);
+
+document.getElementById('btn-fast-forward').addEventListener('click', () => {
+    if (gameState.stage === 'egg') {
+        showToast('🥚 Toca el huevo para eclosionarlo primero.');
+        return;
+    }
+    passTimeTick(8);
+    if (!gameState.isDead) {
+        showToast('⏩ Tiempo adelantado: revisa Vida, Emoción y Agua.');
+    }
+});
+
+function triggerFishDeath(reasonText) {
+    gameState.isDead = true;
+    gameState.isPlayingMiniGame = false;
+    document.getElementById('play-mode-banner').classList.add('hidden');
+
+    const sp = getActiveSpecies();
+    document.getElementById('death-reason').textContent = reasonText;
+    document.getElementById('death-species-name').textContent = sp.commonName;
+    document.getElementById('modal-death').classList.remove('hidden');
+}
+
+document.getElementById('btn-restart-egg').addEventListener('click', () => {
+    gameState.isDead = false;
+    gameState.stage = 'egg';
+    gameState.eggTaps = 0;
+    gameState.health = 100;
+    gameState.mood = 100;
+    gameState.waterCleanliness = 100;
+    gameState.growth = 0;
+    gameState.adultRewardClaimed = false;
+
+    document.getElementById('modal-death').classList.add('hidden');
+    updateHUD();
+    showToast('🥚 Has recibido nuevamente el huevo. ¡Cuídalo bien!');
+});
+
+// 10. MODAL DE BIBLIOGRAFÍA E ILUSTRACIÓN DE RECONOCIMIENTO
+function openBioModal(sp, isNewDiscovery = false) {
+    document.getElementById('bio-badge').textContent = isNewDiscovery ? `✨ ¡Descubierto! • ${sp.rarity}` : `📚 Ficha Oficial • ${sp.rarity}`;
+    document.getElementById('bio-common-name').textContent = sp.commonName;
+    document.getElementById('bio-sci-name').textContent = sp.scientificName;
+    document.getElementById('bio-habitat').textContent = sp.habitat;
+    document.getElementById('bio-max-size').textContent = `Hasta ${sp.maxCm} cm`;
+    document.getElementById('bio-description').textContent = sp.description;
+    document.getElementById('bio-bibliography').textContent = sp.bibliography;
+    document.getElementById('bio-mini-illustration').innerHTML = sp.miniSvg;
+
+    const bioCanvas = document.getElementById('bio-fish-canvas');
+    const bCtx = bioCanvas.getContext('2d');
+    bCtx.clearRect(0, 0, bioCanvas.width, bioCanvas.height);
+
+    bCtx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+    bCtx.lineWidth = 1;
+    for (let gx = 20; gx < bioCanvas.width; gx += 20) {
+        bCtx.beginPath(); bCtx.moveTo(gx, 0); bCtx.lineTo(gx, bioCanvas.height); bCtx.stroke();
+    }
+    for (let gy = 20; gy < bioCanvas.height; gy += 20) {
+        bCtx.beginPath(); bCtx.moveTo(0, gy); bCtx.lineTo(bioCanvas.width, gy); bCtx.stroke();
+    }
+
+    drawArticulatedFish(bCtx, sp, bioCanvas.width / 2 + 10, bioCanvas.height / 2, 1.35, 1, 0.4, 100, 100, true);
+    document.getElementById('modal-bio').classList.remove('hidden');
+}
+
+document.getElementById('btn-close-bio').addEventListener('click', () => {
+    document.getElementById('modal-bio').classList.add('hidden');
+});
+document.getElementById('btn-confirm-bio').addEventListener('click', () => {
+    document.getElementById('modal-bio').classList.add('hidden');
+});
+document.getElementById('btn-current-bio').addEventListener('click', () => {
+    openBioModal(getActiveSpecies(), false);
+});
+
+// 11. SISTEMA GACHA / SORTEOS
+document.getElementById('btn-open-gacha').addEventListener('click', () => {
+    updateHUD();
+    document.getElementById('modal-gacha').classList.remove('hidden');
+});
+document.getElementById('btn-close-gacha').addEventListener('click', () => {
+    document.getElementById('modal-gacha').classList.add('hidden');
+});
+
+function executeGachaRoll(isFreeDemo = false) {
+    if (!isFreeDemo) {
+        if (gameState.tickets <= 0) {
+            showToast('❌ No tienes tickets. ¡Cría una especie hasta Adulto para ganar +2!');
+            return;
+        }
+        gameState.tickets--;
+    }
+
+    const orb = document.getElementById('gacha-orb');
+    const statusText = document.getElementById('gacha-status-text');
+    orb.style.transform = 'scale(1.2) rotate(18deg)';
+    statusText.textContent = '🌊 Explorando las aguas...';
+
+    setTimeout(() => {
+        orb.style.transform = 'scale(0.95) rotate(-14deg)';
+    }, 250);
+
+    setTimeout(() => {
+        orb.style.transform = 'scale(1) rotate(0deg)';
+        const roll = Math.random() * 100;
+        let pool = SPECIES_DB;
+        if (roll < 7) pool = SPECIES_DB.filter(s => s.rarity === 'Legendario');
+        else if (roll < 25) pool = SPECIES_DB.filter(s => s.rarity === 'Raro');
+        else if (roll < 50) pool = SPECIES_DB.filter(s => s.rarity === 'Poco Común');
+        else pool = SPECIES_DB.filter(s => s.rarity === 'Común');
+
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+        gameState.activeSpeciesId = chosen.id;
+        gameState.stage = 'egg';
+        gameState.eggTaps = 0;
+        gameState.health = 100;
+        gameState.mood = 100;
+        gameState.waterCleanliness = 100;
+        gameState.growth = 0;
+        gameState.adultRewardClaimed = false;
+
+        if (!gameState.unlockedIds.includes(chosen.id)) {
+            gameState.unlockedIds.push(chosen.id);
+        }
+
+        document.getElementById('modal-gacha').classList.add('hidden');
+        updateHUD();
+        openBioModal(chosen, true);
+    }, 650);
+}
+
+document.getElementById('btn-pull-gacha').addEventListener('click', () => executeGachaRoll(false));
+document.getElementById('btn-free-demo-pull').addEventListener('click', () => executeGachaRoll(true));
+
+// 12. LIBRO / ICTIOTECA
+document.getElementById('btn-open-book').addEventListener('click', () => {
+    renderBookGrid();
+    document.getElementById('modal-book').classList.remove('hidden');
+});
+document.getElementById('btn-close-book').addEventListener('click', () => {
+    document.getElementById('modal-book').classList.add('hidden');
+});
+
+function renderBookGrid() {
+    const grid = document.getElementById('book-grid');
+    grid.innerHTML = '';
+    document.getElementById('book-progress').textContent = `Especies registradas: ${gameState.unlockedIds.length} / ${SPECIES_DB.length}`;
+
+    SPECIES_DB.forEach(sp => {
+        const isUnlocked = gameState.unlockedIds.includes(sp.id);
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-2xl border flex flex-col items-center text-center transition ${
+            isUnlocked
+                ? 'bg-slate-900/85 border-sky-400/30 cursor-pointer active:scale-95'
+                : 'bg-slate-950/60 border-white/5 opacity-55'
+        }`;
+
+        const miniCanvas = document.createElement('canvas');
+        miniCanvas.width = 130;
+        miniCanvas.height = 68;
+        miniCanvas.className = 'w-full h-16 mb-1';
+        const mCtx = miniCanvas.getContext('2d');
+
+        if (isUnlocked) {
+            drawArticulatedFish(mCtx, sp, 70, 34, 0.62, 1, 0.3, 100, 100, true);
+        } else {
+            mCtx.fillStyle = '#334155';
+            mCtx.font = 'bold 24px Fredoka, sans-serif';
+            mCtx.textAlign = 'center';
+            mCtx.fillText('?', 65, 42);
+        }
+
+        card.appendChild(miniCanvas);
+
+        const title = document.createElement('p');
+        title.className = 'font-display font-bold text-xs text-white leading-tight';
+        title.textContent = isUnlocked ? sp.commonName : 'Especie Desconocida';
+        card.appendChild(title);
+
+        const sub = document.createElement('span');
+        sub.className = 'text-[10px] mt-0.5 font-semibold';
+        sub.style.color = isUnlocked ? sp.rarityColor : '#64748b';
+        sub.textContent = isUnlocked ? sp.rarity : 'Bloqueado';
+        card.appendChild(sub);
+
+        if (isUnlocked) {
+            card.addEventListener('click', () => {
+                document.getElementById('modal-book').classList.add('hidden');
+                openBioModal(sp, false);
+            });
+        }
+
+        grid.appendChild(card);
+    });
+}
+
+// INICIO DEL JUEGO
+window.onload = function () {
+    resizeCanvas();
+    updateHUD();
+    showToast('🥚 ¡Toca el huevo en la arena para hacerlo nacer!', 3500);
+    requestAnimationFrame(animate);
+};
+</script>
 </body>
 </html>
