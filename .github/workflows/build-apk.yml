@@ -18,8 +18,37 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - run: npm install
+      - run: npm install --no-save sharp
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Aplicar icono.jpg como icono de Android
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const sharp = require("sharp");
+          const src = "icono.jpg";
+          const sizes = {
+            "mipmap-mdpi": 48,
+            "mipmap-hdpi": 72,
+            "mipmap-xhdpi": 96,
+            "mipmap-xxhdpi": 144,
+            "mipmap-xxxhdpi": 192
+          };
+          (async () => {
+            for (const [folder, size] of Object.entries(sizes)) {
+              const dir = path.join("android/app/src/main/res", folder);
+              fs.mkdirSync(dir, { recursive: true });
+              const img = sharp(src).resize(size, size, {
+                fit: "cover",
+                position: "center"
+              });
+              await img.clone().png().toFile(path.join(dir, "ic_launcher.png"));
+              await img.clone().png().toFile(path.join(dir, "ic_launcher_round.png"));
+              await img.clone().png().toFile(path.join(dir, "ic_launcher_foreground.png"));
+            }
+          })();
+          '
       - run: |
           cd android
           chmod +x gradlew
